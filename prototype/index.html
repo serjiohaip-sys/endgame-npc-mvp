@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14121a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NPC Эмоции">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Endgame Studio — MVP: эмоции NPC для AI-RPG</title>
+<meta name="claude:search" content="Интерактивный прототип мобильной RPG: три персонажа-NPC меняют выражение лица в зависимости от реплики игрока. Можно переключать пять эмоций, менять интенсивность, смотреть все 15 состояний и собрать нового персонажа в конструкторе. Тёмный игровой интерфейс с векторными портретами в мультяшном стиле.">
+<style>
+:root{--bg:#14121a;--panel:#1e1b26;--panel2:#272333;--line:#3a3448;--text:#ece8f3;--muted:#a59fb4;--acc:#e8b45a;--acc2:#7fb3ff}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(1200px 600px at 70% -10%,#2a2240,transparent),var(--bg);color:var(--text);min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
+header .tag{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:6px}
+.tabs button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:8px 14px;border-radius:999px;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--acc);color:#1b1408;border-color:var(--acc);font-weight:600}
+main{padding:18px 22px;max-width:1320px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.stage{display:grid;grid-template-columns:230px 1fr 340px;gap:18px}
+@media(max-width:1050px){.stage{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
+.npcs{display:flex;flex-direction:column;gap:8px}
+.npc{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;border:1px solid transparent;cursor:pointer;background:var(--panel2)}
+.npc:hover{border-color:var(--line)}
+.npc.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.npc .av{width:54px;height:54px;border-radius:10px;overflow:hidden;flex:none;background:#000}
+.npc .av svg{width:100%;height:100%;display:block}
+.npc b{display:block;font-size:14px}.npc small{color:var(--muted);font-size:12px}
+.portrait{display:flex;flex-direction:column;align-items:center;gap:12px}
+#big{width:100%;max-width:440px;aspect-ratio:400/480;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000}
+#big svg{width:100%;height:100%;display:block}
+.namebar{text-align:center}.namebar b{font-size:20px}.namebar div{color:var(--muted);font-size:13px;margin-top:2px}
+.emos{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.emos button{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:10px;cursor:pointer;font-size:14px;min-width:96px}
+.emos button kbd{font-size:11px;color:var(--muted);margin-left:6px;font-family:inherit}
+.emos button.on{background:var(--acc2);border-color:var(--acc2);color:#0d1626;font-weight:600}
+.emos button.on kbd{color:#0d1626}
+.row{display:flex;align-items:center;gap:10px;width:100%;max-width:440px;font-size:13px;color:var(--muted)}
+.row input[type=range]{flex:1}
+textarea,input[type=text],select{width:100%;background:#15131c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:14px}
+textarea{min-height:74px;resize:vertical}
+.btn{background:var(--acc);color:#1b1408;border:0;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;font-size:14px}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer;text-align:left}
+.bubble{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.45}
+.bubble .who{font-size:12px;color:var(--acc);margin-bottom:4px;font-weight:600}
+.det{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+.det b{color:var(--text)}
+.meter{height:6px;background:#15131c;border-radius:9px;overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;background:var(--acc2)}
+.grid{display:grid;grid-template-columns:140px repeat(5,1fr);gap:10px;align-items:center}
+.grid .hd{font-size:12px;color:var(--muted);text-align:center;text-transform:uppercase;letter-spacing:.06em}
+.grid .nm{font-weight:600;font-size:14px}.grid .nm small{display:block;color:var(--muted);font-weight:400}
+.grid .cell{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:400/480}
+.grid .cell svg{width:100%;height:100%;display:block}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.form label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.form input[type=color]{width:100%;height:38px;border:1px solid var(--line);border-radius:10px;background:#15131c;padding:3px}
+.ctor{display:grid;grid-template-columns:1fr 1.1fr;gap:18px}
+@media(max-width:1050px){.ctor{grid-template-columns:1fr}}
+.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.mini div{border-radius:10px;overflow:hidden;border:1px solid var(--line);aspect-ratio:400/480;background:#000}
+.mini svg{width:100%;height:100%;display:block}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+pre{background:#15131c;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;max-height:240px;overflow:auto;white-space:pre-wrap}
+.swipehint{display:none}.emos .ls{display:none}.bubble.mob{display:none}
+/* ===== Мобильная вёрстка: экран мобильной игры ===== */
+@media (max-width:700px){
+  body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+  header{padding:calc(8px + env(safe-area-inset-top)) 14px 8px;gap:4px}
+  header h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 28px)}header .tag{display:none}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;justify-content:space-around;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(20,18,26,.96);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+  .tabs button{flex:1;margin:0 3px;padding:10px 4px;font-size:13px}
+  main{padding:10px 12px 92px}
+  .stage{display:flex;flex-direction:column;gap:12px}
+  .portrait{order:-2;gap:8px}
+  #big{width:min(100%,calc(50vh * 400 / 480));border-radius:16px;touch-action:pan-y}
+  .namebar b{font-size:18px}.namebar div{font-size:12px}
+  .bubble.mob{display:block;width:100%;margin-top:0}.bubble.mob[hidden]{display:none}#reply{display:none!important}
+  .swipehint{display:block;font-size:11px;color:var(--muted)}
+  .emos{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:100%}
+  .emos button{min-width:0;padding:11px 2px;font-size:11.5px;border-radius:10px}
+  .emos button kbd{display:none}.emos .lf{display:none}.emos .ls{display:inline}
+  .row{max-width:none}
+  .stage>.card:first-child{order:-1;padding:8px}
+  .stage>.card:first-child h2,.stage>.card:first-child .note{display:none}
+  .npcs{flex-direction:row;overflow-x:auto;scrollbar-width:none;gap:6px}
+  .npc{flex:1 0 auto;padding:5px 9px 5px 5px;gap:7px}
+  .npc .av{width:38px;height:38px;border-radius:8px}
+  .npc small{display:none}.npc b{font-size:13px}
+  textarea{min-height:52px;font-size:16px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .chips button{flex:none}
+  .grid{grid-template-columns:repeat(5,1fr);gap:5px}
+  .grid>div:first-child{display:none}
+  .grid .hd{font-size:8.5px;letter-spacing:0}
+  .grid .nm{grid-column:1/-1;margin-top:8px;font-size:13px}.grid .nm small{display:inline;margin-left:6px}
+  .grid .cell{border-radius:8px}
+  .form{grid-template-columns:1fr 1fr}
+  .mini{gap:4px}
+  input,select{font-size:16px}
+}</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Оживление NPC: эмоции и узнаваемость — MVP</h1>
+    <div class="tag">Endgame Studio · AI-RPG · параметрический персонаж + эмоциональный слой</div>
+  </div>
+  <nav class="tabs">
+    <button data-v="play" class="on">Диалог</button>
+    <button data-v="grid">15 состояний</button>
+    <button data-v="ctor">Новый NPC</button>
+  </nav>
+</header>
+<main>
+  <section class="view on" id="v-play">
+    <div class="stage">
+      <div class="card"><h2>Персонажи</h2><div class="npcs" id="npcs"></div>
+        <p class="note" style="margin-top:12px">Клавиши <b>1–5</b> — эмоции, <b>←/→</b> — смена персонажа.</p></div>
+      <div class="portrait">
+        <div id="big"></div>
+        <div class="namebar"><b id="nm"></b><div id="role"></div><div class="swipehint">← свайп по портрету — другой персонаж →</div></div>
+        <div class="bubble mob" id="mreply" hidden><div class="who" id="mwho"></div><div id="mtext"></div></div>
+        <div class="emos" id="emos"></div>
+        <label class="row">Интенсивность <input id="intens" type="range" min="0" max="100" value="100"><span id="intv">100%</span></label>
+      </div>
+      <div class="card">
+        <h2>Скажите что-нибудь NPC</h2>
+        <textarea id="say" placeholder="Например: «Спасибо, ты спас мне жизнь!»"></textarea>
+        <div class="chips" id="chips"></div>
+        <button class="btn" id="send" style="width:100%">Сказать</button>
+        <div class="det" id="det">Эмоция определяется по реплике игрока с учётом характера NPC.</div>
+        <div class="bubble" id="reply" hidden><div class="who" id="rwho"></div><div id="rtext"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-grid">
+    <div class="card">
+      <h2>Все визуальные состояния: персонажи × эмоции</h2>
+      <div class="grid" id="grid"></div>
+      <p class="note" style="margin-top:12px">Каждое состояние получено одним и тем же рендерером из двух наборов параметров: <b>идентичность</b> персонажа (неизменна) и <b>эмоция</b> (общая для всех). Поэтому стиль и узнаваемость сохраняются по построению.</p>
+    </div>
+  </section>
+
+  <section class="view" id="v-ctor">
+    <div class="ctor">
+      <div class="card">
+        <h2>Параметры идентичности нового NPC</h2>
+        <div class="form" id="form"></div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn ghost" id="rand">Случайный NPC</button>
+          <button class="btn" id="add">Добавить в список персонажей</button>
+        </div>
+        <p class="note">Новый персонаж сразу получает все 5 эмоций: эмоциональный слой общий, разрабатывать ничего не нужно. Seed генератора делает результат воспроизводимым.</p>
+      </div>
+      <div class="card">
+        <h2>Предпросмотр: 5 эмоций</h2>
+        <div class="mini" id="mini"></div>
+        <h2 style="margin-top:16px">Паспорт персонажа (JSON)</h2>
+        <pre id="json"></pre>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn ghost" id="copy">Скопировать JSON</button>
+          <button class="btn ghost" id="load">Загрузить JSON из поля ниже</button>
+        </div>
+        <textarea id="jsonin" placeholder="Вставьте паспорт персонажа (JSON) и нажмите «Загрузить»" style="margin-top:8px"></textarea>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* =====================================================================
+   NPC FACE ENGINE — единый параметрический рендерер
+   identity (паспорт персонажа) + emotion params -> SVG
+   ===================================================================== */
+(function(){
+const EMOTIONS = [
+  {id:'neutral', ru:'Нейтральная', short:'Нейтр.'},
+  {id:'joy',     ru:'Радость'},
+  {id:'sad',     ru:'Грусть'},
+  {id:'anger',   ru:'Злость'},
+  {id:'surprise',ru:'Удивление', short:'Удивл.'},
+];
+// Эмоциональный слой: общие для всех персонажей параметры мимики (FACS-подобные)
+const EMO = {
+  neutral:  {browIn:0,  browOut:0,  browArch:0, eyeTop:1,   eyeBot:1,   pupil:1,   mouthCurve:.06, mouthOpen:0,   mouthW:1,   teeth:0, blush:0,   tear:0, crease:0, forehead:0, tilt:0,  headY:0,  gazeY:0},
+  joy:      {browIn:-5, browOut:-3, browArch:3, eyeTop:.82, eyeBot:.25, pupil:1.05,mouthCurve:1,   mouthOpen:.42, mouthW:1.22,teeth:1, blush:.75, tear:0, crease:0, forehead:0, tilt:3,  headY:-3, gazeY:0},
+  sad:      {browIn:-13,browOut:6,  browArch:-2,eyeTop:.62, eyeBot:1,   pupil:1,   mouthCurve:-.75,mouthOpen:0,   mouthW:.9,  teeth:0, blush:.15, tear:1, crease:0, forehead:.35,tilt:-4, headY:8,  gazeY:3},
+  anger:    {browIn:13, browOut:-6, browArch:-3,eyeTop:.58, eyeBot:.75, pupil:.78, mouthCurve:-.45,mouthOpen:.2,  mouthW:1.05,teeth:1, blush:.45, tear:0, crease:1, forehead:0, tilt:0,  headY:3,  gazeY:0},
+  surprise: {browIn:-17,browOut:-15,browArch:7, eyeTop:1.38,eyeBot:1.18,pupil:.72, mouthCurve:0,   mouthOpen:.95, mouthW:.55, teeth:0, blush:0,   tear:0, crease:0, forehead:1, tilt:-2, headY:-6, gazeY:0},
+};
+const KEYS = Object.keys(EMO.neutral);
+function mix(a,b,k){const o={};for(const key of KEYS)o[key]=a[key]+(b[key]-a[key])*k;return o}
+function emoParams(id,intensity){return mix(EMO.neutral,EMO[id],intensity==null?1:intensity)}
+
+const OUT='#2a1d1a';
+function shade(hex,f){
+  let c=hex.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');
+  let r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);
+  const t=f<0?0:255,p=Math.abs(f);
+  r=Math.round((t-r)*p+r);g=Math.round((t-g)*p+g);b=Math.round((t-b)*p+b);
+  return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+const f1=n=>Math.round(n*10)/10;
+
+function headPath(I){
+  const hw=I.faceW, jw=I.jawW, cy=I.chinY;
+  return `M200,100 C${200+hw*.95},100 ${200+hw},160 ${200+hw},215 C${200+hw},272 ${200+jw},${cy-6} 200,${cy} C${200-jw},${cy-6} ${200-hw},272 ${200-hw},215 C${200-hw},160 ${200-hw*.95},100 200,100 Z`;
+}
+function ears(I){
+  const x=I.faceW, s=I.skin, d=shade(I.skin,-.18);
+  let o='';
+  for(const side of [-1,1]){
+    const ex=200+side*(x-2);
+    if(I.elfEars){
+      o+=`<path d="M${ex},214 Q${ex+side*24},196 ${ex+side*44},150 Q${ex+side*30},210 ${ex+side*14},252 Q${ex+side*4},258 ${ex},248 Z" fill="${s}" stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"/>`;
+      o+=`<path d="M${ex+side*6},222 Q${ex+side*22},206 ${ex+side*34},172" fill="none" stroke="${d}" stroke-width="3" stroke-linecap="round"/>`;
+    } else {
+      o+=`<ellipse cx="${ex+side*4}" cy="234" rx="13" ry="22" fill="${s}" stroke="${OUT}" stroke-width="2.5"/>`;
+      o+=`<path d="M${ex+side*2},222 Q${ex+side*10},234 ${ex+side*3},246" fill="none" stroke="${d}" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    if(I.earring) o+=`<circle cx="${ex+side*6}" cy="${I.elfEars?256:258}" r="4.5" fill="#e3b341" stroke="${OUT}" stroke-width="1.5"/>`;
+  }
+  return o;
+}
+function body(I){
+  const c=I.cloth, c2=I.cloth2||shade(I.cloth,-.25), s=I.skin;
+  let o=`<rect x="168" y="290" width="64" height="120" fill="${s}"/>`+
+        `<path d="M168,${I.chinY-14} Q200,${I.chinY+28} 232,${I.chinY-14} L232,330 L168,330 Z" fill="${shade(s,-.22)}" opacity=".55"/>`;
+  const sh=`M30,480 C40,420 110,388 166,380 L234,380 C290,388 360,420 370,480 Z`;
+  o+=`<path d="${sh}" fill="${c}" stroke="${OUT}" stroke-width="2.5"/>`;
+  if(I.outfit==='leather'){
+    o+=`<path d="M110,404 C130,370 162,360 200,372 C238,360 270,370 290,404 C268,392 236,388 200,398 C164,388 132,392 110,404 Z" fill="${c2}" stroke="${OUT}" stroke-width="2.5"/>`;
+    o+=`<path d="M150,480 L262,392 L278,400 L168,480 Z" fill="#6b4226" stroke="${OUT}" stroke-width="2.2"/>`;
+    o+=`<circle cx="236" cy="414" r="6" fill="#c9a24a" stroke="${OUT}" stroke-width="1.8"/>`;
+  } else if(I.outfit==='apron'){
+    o+=`<path d="M166,380 L200,420 L234,380" fill="none" stroke="${OUT}" stroke-width="2.5"/>`;
+    o+=`<path d="M138,480 L146,412 L254,412 L262,480 Z" fill="${c2}" stroke="${OUT}" stroke-width="2.5"/>`;
+    o+=`<path d="M150,414 L168,382 M250,414 L232,382" stroke="${shade(c2,-.2)}" stroke-width="7" stroke-linecap="round"/>`;
+    o+=`<circle cx="150" cy="414" r="5" fill="#9a9a92" stroke="${OUT}" stroke-width="1.6"/><circle cx="250" cy="414" r="5" fill="#9a9a92" stroke="${OUT}" stroke-width="1.6"/>`;
+  } else if(I.outfit==='robe'){
+    o+=`<path d="M128,480 L170,378 L200,440 L230,378 L272,480" fill="none" stroke="#d9b45b" stroke-width="7" stroke-linejoin="round"/>`;
+    o+=`<path d="M150,392 C160,360 180,352 200,356 C220,352 240,360 250,392 L232,384 L200,410 L168,384 Z" fill="${c2}" stroke="${OUT}" stroke-width="2.5"/>`;
+    o+=`<circle cx="200" cy="452" r="9" fill="#7fd0ff" stroke="#d9b45b" stroke-width="3"/>`;
+  } else {
+    o+=`<path d="M166,380 Q200,410 234,380" fill="none" stroke="${OUT}" stroke-width="2.5"/>`;
+  }
+  return o;
+}
+function hairBack(I){
+  const h=I.hair, d=shade(I.hair,-.25);
+  switch(I.hairStyle){
+    case 'braid': return `<path d="M200,86 C292,84 304,170 300,262 L294,330 C262,302 138,302 106,330 L100,262 C96,170 108,84 200,86 Z" fill="${d}" stroke="${OUT}" stroke-width="2.5"/>`;
+    case 'long': return `<path d="M200,84 C298,84 308,170 304,262 L312,452 L88,452 L96,262 C92,170 102,84 200,84 Z" fill="${d}" stroke="${OUT}" stroke-width="2.5"/>`;
+    case 'bun': return `<circle cx="200" cy="82" r="34" fill="${h}" stroke="${OUT}" stroke-width="2.5"/><path d="M178,70 Q200,58 222,72" fill="none" stroke="${d}" stroke-width="4" stroke-linecap="round"/>`;
+    default: return '';
+  }
+}
+function hairFront(I){
+  const h=I.hair, d=shade(I.hair,-.22), l=shade(I.hair,.18);
+  switch(I.hairStyle){
+    case 'braid': return `<path d="M110,218 C104,120 158,86 206,88 C262,90 298,130 292,218 C282,170 262,140 232,130 C206,150 160,160 132,176 C120,190 114,204 110,218 Z" fill="${h}" stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"/>`+
+      `<path d="M150,118 C176,100 214,96 246,110" fill="none" stroke="${l}" stroke-width="5" stroke-linecap="round" opacity=".7"/>`+
+      `<path d="M232,130 C248,150 266,170 280,196" fill="none" stroke="${d}" stroke-width="3" stroke-linecap="round"/>`;
+    case 'short': return `<path d="M106,204 C98,120 150,80 205,82 C266,84 306,124 294,204 C288,172 276,152 264,144 L258,160 L242,136 L228,154 L212,132 L198,152 L182,134 L170,154 L154,142 C132,152 116,172 106,204 Z" fill="${h}" stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"/>`+
+      `<path d="M140,112 C170,94 220,92 256,106" fill="none" stroke="${l}" stroke-width="5" stroke-linecap="round" opacity=".6"/>`;
+    case 'long': return `<path d="M110,222 C102,124 150,86 200,88 C250,86 298,124 290,222 C278,166 242,126 202,118 C160,126 124,166 110,222 Z" fill="${h}" stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"/>`+
+      `<path d="M200,92 L202,120" stroke="${d}" stroke-width="3" stroke-linecap="round"/>`+
+      `<path d="M150,112 C168,100 186,96 198,96" fill="none" stroke="${l}" stroke-width="5" stroke-linecap="round" opacity=".75"/>`;
+    case 'bun': return `<path d="M110,212 C104,122 152,88 202,88 C254,88 298,122 290,212 C282,168 254,128 200,126 C150,128 120,166 110,212 Z" fill="${h}" stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"/>`+
+      `<path d="M150,114 C176,100 214,98 246,110" fill="none" stroke="${l}" stroke-width="5" stroke-linecap="round" opacity=".6"/>`;
+    default: return '';
+  }
+}
+function hairStrands(I){
+  const h=I.hair;
+  if(I.hairStyle==='long') return `<path d="M118,170 C100,250 104,340 116,452 L150,452 C140,350 138,262 150,178 Z" fill="${h}" stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"/>`+
+    `<path d="M282,170 C300,250 296,340 284,452 L250,452 C260,350 262,262 250,178 Z" fill="${h}" stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if(I.hairStyle==='braid'){
+    let o='';const pts=[[270,312],[276,340],[281,368],[285,396],[288,424],[290,452]];
+    pts.forEach(([x,y],i)=>{o+=`<ellipse cx="${x}" cy="${y}" rx="${16-i*.8}" ry="17" fill="${i%2?shade(h,-.1):h}" stroke="${OUT}" stroke-width="2.2"/>`});
+    o+=`<path d="M278,466 l12,-6 l12,6 l-12,6 z" fill="#b8453a" stroke="${OUT}" stroke-width="1.8"/>`;
+    return o;
+  }
+  return '';
+}
+function eye(I,E,side,uid,blink){
+  const ex=200+side*I.eyeDX, ey=I.eyeY, ew=19*I.eyeSize;
+  const k=Math.max(blink,.06);
+  const hT=11*I.eyeSize*E.eyeTop*k, hB=6.5*I.eyeSize*E.eyeBot*k;
+  const inner=ex-side*ew, outer=ex+side*ew, oy=ey-I.eyeTilt;
+  const path=`M${f1(inner)},${ey} Q${ex},${f1(ey-2*hT)} ${f1(outer)},${f1(oy)} Q${ex},${f1(ey+2*hB)} ${f1(inner)},${ey} Z`;
+  const id=`e${uid}${side>0?'r':'l'}`;
+  let o='';
+  if(k>.12){
+    o+=`<clipPath id="${id}"><path d="${path}"/></clipPath>`;
+    o+=`<path d="${path}" fill="#fbf6ef"/>`;
+    o+=`<g clip-path="url(#${id})"><circle cx="${ex}" cy="${f1(ey+1+E.gazeY)}" r="${10.5*I.eyeSize}" fill="${I.eyes}"/>`+
+       `<circle cx="${ex}" cy="${f1(ey+1+E.gazeY)}" r="${10.5*I.eyeSize}" fill="none" stroke="${shade(I.eyes,-.45)}" stroke-width="2"/>`+
+       `<circle cx="${ex}" cy="${f1(ey+1+E.gazeY)}" r="${f1(4.6*I.eyeSize*E.pupil)}" fill="#120c0a"/>`+
+       `<circle cx="${ex+3.5}" cy="${f1(ey-3+E.gazeY)}" r="2.6" fill="#fff"/>`+
+       `<path d="M${f1(inner)},${ey} Q${ex},${f1(ey-2*hT)} ${f1(outer)},${f1(oy)} L${f1(outer)},${f1(oy-30)} L${f1(inner)},${ey-30} Z" fill="${shade(I.skin,-.3)}" opacity=".18"/></g>`;
+  }
+  o+=`<path d="M${f1(inner)},${ey} Q${ex},${f1(ey-2*hT)} ${f1(outer)},${f1(oy)}" fill="none" stroke="${OUT}" stroke-width="${I.lashes?4.2:3.4}" stroke-linecap="round"/>`;
+  if(I.lashes) o+=`<path d="M${f1(outer)},${f1(oy)} l${side*7},-5" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>`;
+  if(k>.12) o+=`<path d="M${f1(inner+side*3)},${ey+1} Q${ex},${f1(ey+2*hB)} ${f1(outer-side*2)},${f1(oy+1)}" fill="none" stroke="${shade(I.skin,-.35)}" stroke-width="1.6" stroke-linecap="round"/>`;
+  o+=`<path d="M${f1(inner+side*2)},${f1(ey-hT-4)} Q${ex},${f1(ey-2*hT-6)} ${f1(outer-side*1)},${f1(oy-hT*.6-3)}" fill="none" stroke="${shade(I.skin,-.28)}" stroke-width="1.6" stroke-linecap="round" opacity="${k>.3?.8:0}"/>`;
+  return o;
+}
+function brow(I,E,side){
+  const ix=200+side*(I.eyeDX-20), ox=200+side*(I.eyeDX+24);
+  const by=I.eyeY-30-I.browH;
+  const iy=by+E.browIn, oy=by+3+E.browOut;
+  const mx=(ix+ox)/2, my=Math.min(iy,oy)-7-E.browArch;
+  const t=I.browT;
+  return `<path d="M${f1(ix)},${f1(iy-t*.5)} Q${f1(mx)},${f1(my-t*.5)} ${f1(ox)},${f1(oy-t*.15)} L${f1(ox)},${f1(oy+t*.25)} Q${f1(mx)},${f1(my+t*.55)} ${f1(ix)},${f1(iy+t*.55)} Z" fill="${I.brows}" stroke="${shade(I.brows,-.3)}" stroke-width="1.2" stroke-linejoin="round"/>`;
+}
+function mouth(I,E,uid){
+  const my=I.mouthY, w=24*E.mouthW*I.mouthSize, cy=my-E.mouthCurve*9, op=E.mouthOpen;
+  const lip=shade(I.skin,-.3);
+  let o='';
+  if(op<.06){
+    o+=`<path d="M${f1(200-w)},${f1(cy)} Q200,${f1(my+E.mouthCurve*9)} ${f1(200+w)},${f1(cy)}" fill="none" stroke="${OUT}" stroke-width="3.2" stroke-linecap="round"/>`;
+    o+=`<path d="M${f1(200-w*.45)},${f1(my+8+E.mouthCurve*3)} Q200,${f1(my+12+E.mouthCurve*4)} ${f1(200+w*.45)},${f1(my+8+E.mouthCurve*3)}" fill="none" stroke="${lip}" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else {
+    const top=my-op*12+E.mouthCurve*4, bot=my+op*34+E.mouthCurve*8;
+    const p=`M${f1(200-w)},${f1(cy)} Q200,${f1(top)} ${f1(200+w)},${f1(cy)} Q200,${f1(bot)} ${f1(200-w)},${f1(cy)} Z`;
+    o+=`<clipPath id="m${uid}"><path d="${p}"/></clipPath>`;
+    o+=`<path d="${p}" fill="#4a1a1f"/>`;
+    o+=`<g clip-path="url(#m${uid})">`;
+    if(E.teeth>.02) o+=`<rect x="${f1(200-w)}" y="${f1(Math.min(top,cy)-2)}" width="${f1(2*w)}" height="${f1(Math.max(5,(bot-top)*.32)*E.teeth+2)}" fill="#fbf7f0"/>`;
+    o+=`<ellipse cx="200" cy="${f1(bot)}" rx="${f1(w*.6)}" ry="${f1(Math.max(4,op*10))}" fill="#c4555c"/></g>`;
+    o+=`<path d="${p}" fill="none" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/>`;
+  }
+  return o;
+}
+function beard(I,E){
+  if(!I.beard) return '';
+  const my=I.mouthY, w=24*E.mouthW*I.mouthSize, cy=my-E.mouthCurve*9, bot=my+E.mouthOpen*34+E.mouthCurve*8;
+  const jw=I.jawW, c=I.chinY, b=I.beardColor||I.hair, d=shade(b,-.25);
+  let o=`<path d="M${200-I.faceW+6},236 C${200-I.faceW+4},300 ${200-jw},${c+20} 200,${c+30} C${200+jw},${c+20} ${200+I.faceW-4},300 ${200+I.faceW-6},236 C${200+I.faceW-14},262 ${200+jw-6},282 ${200+w+8},${f1(cy+4)} Q200,${f1(Math.max(bot,my+6)+12)} ${200-w-8},${f1(cy+4)} C${200-jw+6},282 ${200-I.faceW+14},262 ${200-I.faceW+6},236 Z" fill="${b}" stroke="${OUT}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  o+=`<path d="M186,${c+6} q4,12 0,20 M214,${c+6} q-4,12 0,20 M200,${c+10} v18" stroke="${d}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  return o;
+}
+function mustache(I,E){
+  if(!I.beard) return '';
+  const my=I.mouthY, w=24*E.mouthW*I.mouthSize, cy=my-E.mouthCurve*9, b=I.beardColor||I.hair;
+  return `<path d="M${f1(200-w-10)},${f1(cy+6)} C${f1(200-w-4)},${my-14} 190,${my-16} 200,${my-10} C210,${my-16} ${f1(200+w+4)},${my-14} ${f1(200+w+10)},${f1(cy+6)} C${f1(200+w-2)},${f1(cy-2)} 212,${my-6} 200,${my-4} C188,${my-6} ${f1(200-w+2)},${f1(cy-2)} ${f1(200-w-10)},${f1(cy+6)} Z" fill="${b}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
+function nose(I){
+  const y=I.noseY, w=I.noseW, d=shade(I.skin,-.3);
+  return `<path d="M${200+2},${y-34} Q${200+w*.4},${y-10} ${200+w},${y}" fill="none" stroke="${d}" stroke-width="2.2" stroke-linecap="round"/>`+
+         `<path d="M${200-w},${y} Q200,${y+8} ${200+w},${y}" fill="none" stroke="${OUT}" stroke-width="2.6" stroke-linecap="round"/>`+
+         `<ellipse cx="${200+w*.2}" cy="${y-20}" rx="4" ry="9" fill="#fff" opacity=".18"/>`;
+}
+function extras(I,E){
+  let o='';
+  const by=I.eyeY-30-I.browH;
+  const bc=E.crease>.5?'#d6463c':'#e7787a', bo=f1(.45*E.blush+.12*I.baseBlush);
+  o+=`<ellipse cx="${200-I.eyeDX-6}" cy="${I.eyeY+38}" rx="20" ry="11" fill="${bc}" opacity="${bo}"/>`;
+  o+=`<ellipse cx="${200+I.eyeDX+6}" cy="${I.eyeY+38}" rx="20" ry="11" fill="${bc}" opacity="${bo}"/>`;
+  if(I.freckles){for(const s of [-1,1])for(const [dx,dy] of [[-8,30],[2,34],[10,28],[-2,24],[6,40]])o+=`<circle cx="${200+s*(I.eyeDX+dx)}" cy="${I.eyeY+dy}" r="1.7" fill="${shade(I.skin,-.4)}" opacity=".7"/>`}
+  o+=`<path d="M193,${by-2} q2,10 4,16 M207,${by-2} q-2,10 -4,16" stroke="${shade(I.skin,-.35)}" stroke-width="2" fill="none" stroke-linecap="round" opacity="${f1(E.crease*.9)}"/>`;
+  o+=`<path d="M170,${by-26} q30,-8 60,0 M176,${by-16} q24,-6 48,0" stroke="${shade(I.skin,-.3)}" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="${f1(E.forehead*.75)}"/>`;
+  if(E.tear>.05){const tx=200-I.eyeDX-8,ty=I.eyeY+14;o+=`<path d="M${tx},${ty} q-6,12 0,17 q6,-5 0,-17 z" fill="#9fd4ff" stroke="#4e8fc4" stroke-width="1.4" opacity="${f1(E.tear)}"/>`}
+  if(I.scar) o+=`<path d="M${200-I.eyeDX-14},${by-18} l14,58" stroke="#b4645a" stroke-width="3.2" stroke-linecap="round"/><path d="M${200-I.eyeDX-12},${by-6} l8,-3 M${200-I.eyeDX-7},${by+12} l8,-3 M${200-I.eyeDX-2},${by+30} l8,-3" stroke="#b4645a" stroke-width="2" stroke-linecap="round"/>`;
+  return o;
+}
+function accessories(I){
+  let o='';
+  if(I.circlet) o+=`<path d="M118,170 Q200,132 282,170" fill="none" stroke="#d9b45b" stroke-width="5" stroke-linecap="round"/><path d="M200,142 l9,12 l-9,12 l-9,-12 z" fill="#7fd0ff" stroke="#a5822f" stroke-width="2"/>`;
+  if(I.headband) o+=`<path d="M108,176 Q200,140 292,176" fill="none" stroke="${I.headband}" stroke-width="9" stroke-linecap="round"/>`;
+  if(I.glasses){const y=I.eyeY,x=I.eyeDX;o+=`<circle cx="${200-x}" cy="${y}" r="22" fill="#fff" fill-opacity=".08" stroke="#3b3330" stroke-width="3"/><circle cx="${200+x}" cy="${y}" r="22" fill="#fff" fill-opacity=".08" stroke="#3b3330" stroke-width="3"/><path d="M${200-x+22},${y-2} Q200,${y-10} ${200+x-22},${y-2}" fill="none" stroke="#3b3330" stroke-width="3"/>`}
+  return o;
+}
+
+let UID=0;
+function renderSVG(I,E,opts={}){
+  const uid=(UID++).toString(36);
+  const blink=opts.blink==null?1:opts.blink, breath=opts.breath||0;
+  const tf=`translate(0,${f1(E.headY+breath)}) rotate(${f1(E.tilt)} 200 330)`;
+  const skin=I.skin, sd=shade(skin,-.16);
+  const bg1=I.bg||'#3b3150', bg2=shade(bg1,-.45);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480" role="img" aria-label="${I.name}">`+
+  `<defs><radialGradient id="g${uid}" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="${bg1}"/><stop offset="1" stop-color="${bg2}"/></radialGradient>`+
+  `<linearGradient id="s${uid}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs>`+
+  `<rect width="400" height="480" fill="url(#g${uid})"/>`+
+  `<circle cx="320" cy="90" r="120" fill="#fff" opacity=".04"/>`+
+  `<g transform="${tf}">${hairBack(I)}</g>`+
+  `<g transform="translate(0,${f1(breath*.6)})">${body(I)}</g>`+
+  hairStrands(I)+
+  `<g transform="${tf}">`+ears(I)+
+    `<path d="${headPath(I)}" fill="${skin}" stroke="${OUT}" stroke-width="2.6"/>`+
+    `<path d="${headPath(I)}" fill="url(#s${uid})"/>`+
+    `<path d="M${200-I.faceW+10},250 C${200-I.faceW+16},300 ${200-I.jawW+6},${I.chinY-14} 200,${I.chinY-4}" fill="none" stroke="${sd}" stroke-width="5" opacity=".35" stroke-linecap="round"/>`+
+    extras(I,E)+nose(I)+
+    beard(I,E)+mouth(I,E,uid)+mustache(I,E)+
+    eye(I,E,-1,uid,blink)+eye(I,E,1,uid,blink)+brow(I,E,-1)+brow(I,E,1)+
+    hairFront(I)+accessories(I)+
+  `</g></svg>`;
+}
+
+const BASE = {faceW:82,jawW:60,chinY:338,eyeY:228,eyeDX:40,eyeSize:1,eyeTilt:2,browH:0,browT:7,mouthY:298,mouthSize:1,noseY:270,noseW:9,baseBlush:0,lashes:false,elfEars:false,beard:false,scar:false,freckles:false,circlet:false,glasses:false,earring:false,headband:'',outfit:'plain',hairStyle:'short'};
+const CHARACTERS = [
+  {id:'aidana',name:'Айдана',role:'Следопыт, лучница из степного клана',temper:{joy:1.15,sad:1,anger:.9,surprise:1.1,calm:1},
+   skin:'#dfae86',hair:'#2e1d17',brows:'#2a1913',eyes:'#3f8a55',hairStyle:'braid',outfit:'leather',cloth:'#5a7440',cloth2:'#7b5a36',bg:'#3d5a4a',
+   faceW:79,jawW:56,chinY:336,eyeSize:1.08,eyeTilt:4,browT:6.5,lashes:true,freckles:true,baseBlush:.8,earring:true,mouthSize:.95,noseW:8},
+  {id:'torgrim',name:'Торгрим',role:'Кузнец, ветеран пограничных войн',temper:{joy:.9,sad:.85,anger:1.35,surprise:.9,calm:.9},
+   skin:'#d79c78',hair:'#8d3f1f',brows:'#6e2e15',eyes:'#5a4330',beardColor:'#8d3f1f',hairStyle:'short',outfit:'apron',cloth:'#8a8a80',cloth2:'#6a4a30',bg:'#5a3a2c',
+   faceW:90,jawW:74,chinY:344,eyeSize:.9,eyeTilt:0,browH:-2,browT:10,beard:true,scar:true,mouthSize:1.05,noseW:12,noseY:274,eyeDX:41},
+  {id:'elian',name:'Элиан',role:'Эльф-маг, хранитель библиотеки',temper:{joy:.95,sad:1.1,anger:.75,surprise:1.05,calm:1.2},
+   skin:'#f2dccb',hair:'#d9dde8',brows:'#b9bfd0',eyes:'#4a7fd0',hairStyle:'long',outfit:'robe',cloth:'#2f4182',cloth2:'#22306a',bg:'#2c3566',
+   faceW:77,jawW:52,chinY:340,eyeSize:1.02,eyeTilt:5,browH:2,browT:5,elfEars:true,circlet:true,lashes:true,mouthSize:.9,noseW:7,baseBlush:.3},
+];
+function full(I){return Object.assign({},BASE,I)}
+
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return ((s>>>0)%100000)/100000}}
+const PAL={skin:['#f4dcc8','#eac0a0','#dfae86','#c98d64','#a96f4c','#7d4e34'],hair:['#1f1714','#3b2618','#6e3b1f','#b5652f','#d8b26a','#d9dde8','#4a4a52','#7b2d3b'],eyes:['#3f8a55','#4a7fd0','#5a4330','#7a5a2e','#6b4fa0','#2f6f70'],cloth:['#5a7440','#2f4182','#7a2f3a','#4a4a52','#8a6a2a','#2f6f70','#6b4fa0'],bg:['#3d5a4a','#2c3566','#5a3a2c','#4a2c4a','#2f4f5a','#55502c']};
+function randomNPC(seed){
+  const r=rng(seed),pick=a=>a[Math.floor(r()*a.length)],rr=(a,b)=>Math.round((a+(b-a)*r())*100)/100;
+  const hair=pick(PAL.hair);
+  return {id:'npc'+seed,name:pick(['Мирас','Сауле','Ерлан','Дана','Арман','Алия','Бекзат','Томирис','Рустем','Камила']),role:'Новый NPC (seed '+seed+')',seed,
+    temper:{joy:rr(.8,1.2),sad:rr(.8,1.2),anger:rr(.8,1.3),surprise:rr(.8,1.2),calm:rr(.8,1.2)},
+    skin:pick(PAL.skin),hair,brows:shade(hair,-.15),beardColor:hair,eyes:pick(PAL.eyes),hairStyle:pick(['short','braid','long','bun','short']),outfit:pick(['leather','apron','robe','plain']),
+    cloth:pick(PAL.cloth),bg:pick(PAL.bg),faceW:rr(76,90),jawW:rr(52,72),chinY:Math.round(rr(334,346)),eyeSize:rr(.88,1.1),eyeTilt:rr(0,5),browT:rr(5,10),
+    browH:rr(-2,2),mouthSize:rr(.88,1.08),noseW:rr(7,12),lashes:r()<.5,freckles:r()<.3,beard:r()<.25,scar:r()<.2,earring:r()<.35,elfEars:r()<.2,glasses:r()<.15,baseBlush:rr(0,.8)};
+}
+
+window.NPC={EMOTIONS,EMO,emoParams,mix,renderSVG,CHARACTERS,BASE,full,randomNPC,shade};
+})();
+
+/* =====================================================================
+   ЭМОЦИИ ИЗ ДИАЛОГА — правило + характер (в продакшене: LLM -> JSON)
+   ===================================================================== */
+(function(){
+const LEX={
+  joy:['спасиб','благодар','отличн','рад','ура','люблю','здоров','крут','прекрасн','молодец','подар','побед','хорош','весел','смешн','ха-ха','хаха','дружб','друг','помог','спас','награ','золот','праздн','обожа','чудесн','класс'],
+  sad:['умер','погиб','жаль','грустн','печал','потерял','потеря','одинок','плохо','прощай','болен','болез','слез','скуча','разруш','сгорел','никогда','сожале','тоск','забыл','бросил','ушёл','ушел'],
+  anger:['ненави','дурак','идиот','вор','украл','обман','заткнись','убью','убить','долг','врёшь','врешь','лжец','глуп','бесит','атак','предател','трус','мерзк','отдай','угрож','плевать','позор','сломал','испортил','тупой','урод'],
+  surprise:['неужели','не может быть','вау','ого','внезапно','дракон','тайн','секрет','смотри','правда?','как так','откуда','невероятн','чудо','впервые','представ','странн','магия','призрак','нашёл','нашел','открыл'],
+};
+const NEG=['не ','нет ','ни '];
+function detect(text,temper){
+  const t=' '+text.toLowerCase().replace(/ё/g,'е')+' ';
+  const sc={joy:0,sad:0,anger:0,surprise:0};const hits={joy:[],sad:[],anger:[],surprise:[]};
+  for(const e in LEX)for(const w of LEX[e]){const ww=w.replace(/ё/g,'е');let i=t.indexOf(ww);
+    while(i>=0){const before=t.slice(Math.max(0,i-4),i);const neg=NEG.some(n=>before.endsWith(n));
+      if(neg&&e==='joy'){sc.sad+=.6;hits.sad.push('не '+w)}else if(neg&&e!=='surprise'){}else{sc[e]+=1;hits[e].push(w)}
+      i=t.indexOf(ww,i+ww.length);}}
+  const ex=(text.match(/!/g)||[]).length, q=/\?!|!\?/.test(text);
+  if(q)sc.surprise+=1.2;
+  if(/[A-ZА-ЯЁ]{4,}/.test(text))sc.anger+=.5;
+  for(const e in sc)sc[e]*=temper[e]||1;
+  let best='neutral',bv=0;for(const e in sc)if(sc[e]>bv){bv=sc[e];best=e}
+  if(bv<.5)return {emotion:'neutral',intensity:.6,scores:sc,hits:[]};
+  let inten=Math.min(1,(.55+.22*bv+.08*ex)/(temper.calm||1));
+  return {emotion:best,intensity:Math.max(.45,Math.round(inten*100)/100),scores:sc,hits:hits[best]};
+}
+const REPLIES={
+  aidana:{neutral:'Степь сегодня тихая. Что тебе нужно, путник?',joy:'Ха! Вот это я понимаю — славная новость! Пойдём, отметим у костра.',sad:'Ветер уносит и не таких… Дай мне минуту.',anger:'Ещё слово — и моя стрела найдёт тебя раньше, чем ты моргнёшь.',surprise:'Что?! Ты серьёзно? Покажи-ка мне это!'},
+  torgrim:{neutral:'Металл сам себя не скуёт. Говори по делу.',joy:'Ха-ха! Ну порадовал старика, порадовал!',sad:'Эх… Такие вести тяжелее любой наковальни.',anger:'Ты кого тут вздумал дурить, а?! Вон из моей кузни!',surprise:'Клянусь горном… Не может такого быть!'},
+  elian:{neutral:'Каждый вопрос — страница. Какую откроем сегодня?',joy:'Чудесно. Знание, которым делятся, светит ярче.',sad:'Грустно… Даже эльфийская память не облегчает такие утраты.',anger:'Я прошу тебя выбирать слова. Терпение мага не бесконечно.',surprise:'Невероятно… Об этом не писали даже в древних свитках!'},
+};
+window.DIALOG={detect,REPLIES};
+})();
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+(function(){
+const {EMOTIONS,emoParams,mix,renderSVG,CHARACTERS,BASE,full,randomNPC}=NPC;
+let chars=CHARACTERS.map(full);
+let cur=0, emo='neutral', intensity=1;
+let shown=emoParams('neutral',1), target=shown, blinkT=-1000, nextBlink=performance.now()+2500;
+const $=s=>document.querySelector(s);
+const STATIC=/[?&]static/.test(location.search);
+
+function setTarget(){target=emoParams(emo,intensity)}
+function drawNPCList(){
+  $('#npcs').innerHTML=chars.map((c,i)=>`<div class="npc ${i===cur?'on':''}" data-i="${i}"><div class="av">${renderSVG(c,emoParams('neutral'))}</div><div><b>${c.name}</b><small>${c.role}</small></div></div>`).join('');
+  document.querySelectorAll('.npc').forEach(el=>el.onclick=()=>{cur=+el.dataset.i;drawNPCList();drawName();setReply(null)});
+}
+function drawName(){$('#nm').textContent=chars[cur].name;$('#role').textContent=chars[cur].role}
+function drawEmos(){
+  $('#emos').innerHTML=EMOTIONS.map((e,i)=>`<button data-e="${e.id}" class="${e.id===emo?'on':''}"><span class="lf">${e.ru}</span><span class="ls">${e.short||e.ru}</span><kbd>${i+1}</kbd></button>`).join('');
+  document.querySelectorAll('#emos button').forEach(b=>b.onclick=()=>{emo=b.dataset.e;setTarget();drawEmos()});
+}
+function frame(now){
+  shown=mix(shown,target,STATIC?1:0.18);
+  let blink=1;
+  if(!STATIC){
+    if(now>nextBlink){blinkT=now;nextBlink=now+2200+Math.random()*3200}
+    const dt=now-blinkT; if(dt<140) blink=Math.abs(dt-70)/70;
+  }
+  const breath=STATIC?0:Math.sin(now/900)*1.4;
+  $('#big').innerHTML=renderSVG(chars[cur],shown,{blink,breath});
+  requestAnimationFrame(frame);
+}
+$('#intens').oninput=e=>{intensity=e.target.value/100;$('#intv').textContent=e.target.value+'%';setTarget()};
+document.addEventListener('keydown',e=>{
+  if(['TEXTAREA','INPUT','SELECT'].includes(document.activeElement.tagName))return;
+  if(e.key>='1'&&e.key<='5'){emo=EMOTIONS[+e.key-1].id;setTarget();drawEmos()}
+  if(e.key==='ArrowRight'){cur=(cur+1)%chars.length;drawNPCList();drawName()}
+  if(e.key==='ArrowLeft'){cur=(cur-1+chars.length)%chars.length;drawNPCList();drawName()}
+});
+const SAMPLES=['Спасибо, ты спас мне жизнь!','Твой брат погиб в бою у реки…','Ты вор и лжец! Отдай моё золото!','Смотри — в пещере я нашёл яйцо дракона!','Сколько стоит переночевать в деревне?'];
+$('#chips').innerHTML=SAMPLES.map(s=>`<button>${s}</button>`).join('');
+document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{$('#say').value=b.textContent;send()});
+function setReply(r){for(const [b,w,t] of [['#reply','#rwho','#rtext'],['#mreply','#mwho','#mtext']]){const box=$(b);if(!r){box.hidden=true;continue}box.hidden=false;$(w).textContent=chars[cur].name;$(t).textContent=r}}
+function send(){
+  const text=$('#say').value.trim();if(!text)return;
+  const c=chars[cur];const res=DIALOG.detect(text,c.temper||{});
+  emo=res.emotion;intensity=res.intensity;$('#intens').value=Math.round(intensity*100);$('#intv').textContent=Math.round(intensity*100)+'%';setTarget();drawEmos();
+  const ru=EMOTIONS.find(e=>e.id===emo).ru;
+  $('#det').innerHTML=`Эмоция: <b>${ru}</b> · интенсивность <b>${Math.round(intensity*100)}%</b>`+
+    (res.hits.length?`<br>Сигналы: ${[...new Set(res.hits)].slice(0,5).map(h=>'«'+h+'»').join(', ')}`:'<br>Явных сигналов нет — нейтральная реакция')+
+    `<div class="meter"><i style="width:${Math.round(intensity*100)}%"></i></div>`;
+  const rep=(DIALOG.REPLIES[c.id]||{})[emo]||({neutral:'Хм. Продолжай.',joy:'Вот это новость! Отлично!',sad:'Печально это слышать…',anger:'Следи за словами!',surprise:'Не может быть!'})[emo];
+  setReply(rep);
+  if(window.innerWidth<=700){document.activeElement.blur();$('#nm').scrollIntoView({behavior:'smooth',block:'center'});if(navigator.vibrate)navigator.vibrate(15)}
+}
+$('#send').onclick=send;
+$('#say').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+
+function drawGrid(){
+  let h='<div></div>'+EMOTIONS.map(e=>`<div class="hd">${e.ru}</div>`).join('');
+  for(const c of chars){h+=`<div class="nm">${c.name}<small>${c.role}</small></div>`+EMOTIONS.map(e=>`<div class="cell" data-c="${c.id}" data-e="${e.id}" title="${c.name}: ${e.ru}">${renderSVG(c,emoParams(e.id))}</div>`).join('')}
+  $('#grid').innerHTML=h;
+}
+const FIELDS=[
+  ['name','Имя','text'],['role','Роль','text'],
+  ['skin','Кожа','color'],['hair','Волосы','color'],['eyes','Глаза','color'],['cloth','Одежда','color'],
+  ['hairStyle','Причёска','select',['short','braid','long','bun','none']],['outfit','Одежда (тип)','select',['plain','leather','apron','robe']],
+  ['faceW','Ширина лица','range',[74,92,.5]],['jawW','Ширина челюсти','range',[50,76,.5]],['eyeSize','Размер глаз','range',[.85,1.15,.01]],['browT','Толщина бровей','range',[4,11,.5]],
+  ['beard','Борода','check'],['elfEars','Эльфийские уши','check'],['freckles','Веснушки','check'],['scar','Шрам','check'],['glasses','Очки','check'],['earring','Серьги','check'],
+];
+let draft=full(randomNPC(1784));
+function drawForm(){
+  $('#form').innerHTML=FIELDS.map(([k,l,t,o])=>{
+    if(t==='select')return `<label>${l}<select data-k="${k}">${o.map(v=>`<option ${draft[k]===v?'selected':''}>${v}</option>`).join('')}</select></label>`;
+    if(t==='range')return `<label>${l}: <span>${draft[k]}</span><input data-k="${k}" type="range" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${draft[k]}"></label>`;
+    if(t==='check')return `<label style="flex-direction:row;align-items:center;gap:8px"><input data-k="${k}" type="checkbox" ${draft[k]?'checked':''}>${l}</label>`;
+    return `<label>${l}<input data-k="${k}" type="${t}" value="${draft[k]}"></label>`;
+  }).join('');
+  document.querySelectorAll('#form [data-k]').forEach(el=>el.oninput=()=>{
+    const k=el.dataset.k;let v=el.type==='checkbox'?el.checked:el.value;
+    if(el.type==='range'){v=+v;el.previousElementSibling.textContent=v}
+    draft[k]=v;if(k==='hair'){draft.brows=NPC.shade(v,-.15);draft.beardColor=v}drawCtor(false);
+  });
+}
+function drawCtor(form=true){
+  if(form)drawForm();
+  $('#mini').innerHTML=EMOTIONS.map(e=>`<div title="${e.ru}">${renderSVG(draft,emoParams(e.id))}</div>`).join('');
+  const pass={id:draft.id,name:draft.name,role:draft.role};for(const k in draft)if(draft[k]!==BASE[k]||['id','name','role'].includes(k))pass[k]=draft[k];
+  $('#json').textContent=JSON.stringify(pass,null,1);
+}
+$('#rand').onclick=()=>{draft=full(randomNPC(Math.floor(Math.random()*1e6)));drawCtor()};
+$('#add').onclick=()=>{const c=JSON.parse(JSON.stringify(draft));c.id='npc'+Date.now();chars.push(c);cur=chars.length-1;drawNPCList();drawName();drawGrid();switchView('play')};
+$('#copy').onclick=()=>{const b=$('#copy');try{navigator.clipboard.writeText($('#json').textContent).then(()=>{b.textContent='Скопировано'},()=>{b.textContent='Выделите текст вручную'})}catch(e){b.textContent='Выделите текст вручную'}setTimeout(()=>b.textContent='Скопировать JSON',2000)};
+$('#load').onclick=()=>{try{draft=full(JSON.parse($('#jsonin').value));drawCtor()}catch(e){$('#json').textContent='Неверный JSON: '+e.message}};
+
+function switchView(v){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v))}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>switchView(b.dataset.v));
+window.UI={switchView};
+
+// ----- мобильные жесты: свайп по портрету меняет персонажа -----
+function goChar(d){cur=(cur+d+chars.length)%chars.length;drawNPCList();drawName();setReply(null);if(navigator.vibrate)navigator.vibrate(8)}
+let tx=null,ty=null;
+$('#big').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('#big').addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)goChar(dx<0?1:-1);tx=null},{passive:true});
+// офлайн-режим и установка на главный экран (работает при размещении по https)
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+drawNPCList();drawName();drawEmos();drawGrid();drawCtor();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

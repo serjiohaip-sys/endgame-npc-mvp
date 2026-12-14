@@ -1,0 +1,33 @@
+{
+  "id": "aidana",
+  "name": "Айдана",
+  "role": "Следопыт, лучница из степного клана",
+  "temper": {
+    "joy": 1.15,
+    "sad": 1,
+    "anger": 0.9,
+    "surprise": 1.1,
+    "calm": 1
+  },
+  "skin": "#dfae86",
+  "hair": "#2e1d17",
+  "brows": "#2a1913",
+  "eyes": "#3f8a55",
+  "hairStyle": "braid",
+  "outfit": "leather",
+  "cloth": "#5a7440",
+  "cloth2": "#7b5a36",
+  "bg": "#3d5a4a",
+  "faceW": 79,
+  "jawW": 56,
+  "chinY": 336,
+  "eyeSize": 1.08,
+  "eyeTilt": 4,
+  "browT": 6.5,
+  "lashes": true,
+  "freckles": true,
+  "baseBlush": 0.8,
+  "earring": true,
+  "mouthSize": 0.95,
+  "noseW": 8
+}
